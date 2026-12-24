@@ -6,8 +6,8 @@ const puppeteer = require('puppeteer');
   await page.goto('https://pokosho.com/a/recaptcha/v2.html',
     {'timeout': 10000, 'waitUntil':'load'}
   );
-  await page.waitForTimeout(1000); 
-  
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+
   const selector = ".g-recaptcha";
   const recaptchaPosition = await page.evaluate((selector) => {
     var el = document.querySelector(selector);
@@ -22,9 +22,13 @@ const puppeteer = require('puppeteer');
   const margin = 30;
   await page.mouse.move(recaptchaPosition.x + margin, recaptchaPosition.y + margin, { steps: 1 });
   await page.mouse.click(recaptchaPosition.x + margin, recaptchaPosition.y + margin);
-  
-  await page.waitForTimeout(1000); 
-  await page.click('#submit');
+
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await Promise.all([
+    page.waitForNavigation({'timeout': 10000, 'waitUntil':'load'}),
+    // 画像認証が出るとボタンが覆われ、page.click()は例外になる。未認証のまま送信してサーバー側の判定を見たいのでDOM経由で押す。
+    page.$eval('#submit', (el) => el.click()),
+  ]);
   const json = await page.content();
   console.log(json);
   await browser.close();
